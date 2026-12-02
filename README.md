@@ -1,301 +1,184 @@
-# Labcare V1 — application web (version autonome, déployable)
+# Labcare V2 — Refonte de l'application interne de suivi des dossiers
 
-Suivi du parcours d'intervention, pour l'équipe Labcare uniquement.
-Construite à partir du **PRD final Labcare** (11 novembre 2026, sans cotation).
-**Données fictives de test uniquement — pas de vrais dossiers, pas de vrais patients.**
+Application web interne de Labcare : suivre le parcours d'un dossier, de
+l'appel pour un rendez-vous jusqu'à la remise au patient. Aucune
+information médicale n'est exposée dans l'application : elle ne suit que
+le parcours opérationnel, avec une notification quand le résultat est
+disponible.
 
-## Ce que fait l'application
+## Parcours (PRD final)
 
-- **Connexion** : e-mail et mot de passe. Aucun dossier n'est visible avant la connexion.
-- **Tableau des dossiers** : tous les dossiers, regroupés par les 8 étapes du parcours
-  (RDV pris → RDV confirmé → Accueilli → Prélevé → Envoyé au labo → Résultat reçu →
-  Validé par le médecin → Remis au patient), avec les dossiers bloqués en premier.
-- **Fiche dossier** : particulier (nom, téléphone, adresse) ou entreprise
-  (nom, contact RH, formule, effectif prévu). **Aucun contenu médical, aucun résultat affiché.**
-- **Chaque intervenant ne fait avancer que sa propre étape** : Secrétariat (étapes 1, 2, 8,
-  et c'est lui seul qui crée un dossier), Préleveur (3, 4), Transport (5),
-  Laboratoire (6), Médecin (7). L'Administrateur ne fait pas avancer les dossiers,
-  sauf s'il cumule aussi un rôle d'intervenant.
-- **Les 5 exceptions** : RDV annulé, patient absent, prélèvement impossible,
-  échantillon à refaire, résultat en retard. Un dossier en exception reste visible,
-  en haut du tableau, jusqu'à sa reprise ou sa clôture. Les suites appliquées sont
-  celles proposées dans le PRD §8.1 (proposition à valider, pas encore décidée).
-- **Notification** à chaque changement de statut, aux utilisateurs actifs dont le rôle
-  correspond à l'étape suivante.
-- **Historique complet** : qui a changé le statut, et quand. Il ne peut être modifié
-  par aucun utilisateur.
-- **Écran « Utilisateurs » (Administrateur)** : créer des comptes par invitation
-  uniquement (pas d'inscription libre), choisir un ou plusieurs rôles, modifier,
-  désactiver (jamais supprimer), déverrouiller, journal des connexions.
+- **Particulier — 6 étapes** : 1. RDV pris — Secrétariat/Accueil ;
+  2. RDV confirmé — Secrétariat/Accueil ; 3. Prélèvement ou Examen
+  effectué — Équipe d'intervention ; 4. Au laboratoire pour analyse —
+  Technicien de biologie médicale ; 5. Pour validation — Médecin
+  biologiste ; 6. Résultats délivrés — Médecin résident.
+- **Entreprise — 8 étapes** : les mêmes étapes 1 à 5, puis 6. Compilations
+  des résultats — Secrétariat/Accueil ; 7. Rapport — Médecin résident ;
+  8. Résultats délivrés — Médecin résident.
+- **Campagnes (sensibilisation et dépistage) — 4 étapes** : 1. Prise de RDV ;
+  2. RDV confirmé ; 3. Intervention — Équipe d'intervention ;
+  4. Rapport — Médecin résident.
 
-## Règles d'authentification (PRD §5)
+Type de dossier (choisi au RDV) : **Avec prélèvement** et **Les deux**
+passent par les étapes 4 et 5 ; **Sans prélèvement** saute l'étape 4.
+La validation (étape 5) est obligatoire dans tous les parcours
+(décision du 25 novembre 2026).
 
-- Mot de passe : 10 caractères minimum, lettres et chiffres, stocké haché (bcrypt).
-- Après 5 échecs consécutifs, le compte est verrouillé 15 minutes ;
-  l'Administrateur peut le déverrouiller avant. La réponse reste la même
-  erreur générique (« E-mail ou mot de passe incorrect ») : elle ne révèle
-  jamais si le compte existe ou s'il est verrouillé.
-- Après un changement de mot de passe, toutes les sessions du compte sont
-  révoquées : il faut se reconnecter avec le nouveau mot de passe.
-- Les jetons d'activation et de réinitialisation sont stockés hachés en base,
-  jamais en clair.
-- Limitation de débit sur la connexion, le mot de passe oublié et la double
-  authentification, et en-têtes de sécurité (helmet + politique CSP).
-- Double authentification obligatoire pour l'Administrateur et le Médecin.
-  Le code à 6 chiffres est généré de façon sécurisée, vaut 10 minutes et est
-  invalidé après 5 essais ratés. **Version de test : pas d'envoi par SMS ni par
-  application — le code à usage unique s'affiche dans l'application pour simuler
-  l'envoi. En production, le code n'est jamais renvoyé par le serveur : il part
-  par application d'authentification ou par SMS.**
-- Lien d'activation par e-mail valable 48 h ; lien de réinitialisation valable 1 h,
-  utilisable une seule fois. **Version de test : pas d'envoi d'e-mail — les liens
-  d'activation et de réinitialisation déclenchée par l'Admin s'affichent à
-  l'Administrateur (simulation).** En revanche, « Mot de passe oublié » ne renvoie
-  jamais le lien : la réponse est identique que l'adresse existe ou non, pour ne
-  jamais révéler si une adresse existe. Le message d'erreur ne révèle jamais
-  si une adresse e-mail existe. L'Admin peut déclencher une réinitialisation
-  pour un compte déjà activé, depuis l'écran « Utilisateurs ».
-- Session : déconnexion après 30 minutes d'inactivité sur ordinateur,
-  7 jours sur mobile. Il y a un seul Administrateur.
+## Rôles
 
-## Journal du serveur (logs)
+Secrétariat / Accueil · Équipe d'intervention (étape 3) · Technicien de
+biologie médicale (étape 4) · Médecin Biologiste · Médecin résident · un
+seul Administrateur (Hervé, Boni Didier), qui consulte tout mais ne crée,
+ne modifie et ne fait avancer aucun dossier.
 
-Le serveur écrit un journal dans des fichiers, en plus de l'historique
-dans l'application.
+**Fonction / poste ≠ rôle dans l'application (27 novembre 2026).** Chaque
+compte a une **fonction** (le métier réel : « Secrétaire médicale »,
+« Infirmier préleveur »… texte libre, obligatoire, information seulement)
+et un ou plusieurs **rôles** (les étapes qu'il peut valider). Le formulaire
+« Ajout d'un compte » sépare « 1. Identité et poste » et « 2. Accès à
+l'application » ; chaque rôle y affiche les étapes qu'il valide. Exemple :
+un infirmier (fonction) qui prend aussi les rendez-vous a les rôles Équipe
+d'intervention et Secrétariat / Accueil. Les comptes créés avant cette date
+s'affichent « À compléter » jusqu'à ce que l'Admin renseigne leur fonction
+(bouton « Modifier »).
 
-- **Où sont les logs ?** Dans le dossier `logs/` à côté de `server.js`,
-  un fichier par jour : `logs/app-AAAA-MM-JJ.log` (par exemple
-  `logs/app-2026-11-13.log`). Chaque ligne est un événement au format JSON :
-  la date, le niveau (info, avertissement ou erreur), le code de l'événement
-  (par exemple `login_success`, `dossier_advanced`, `api_error`) et un message
-  court en français.
-- **Combien de temps sont-ils gardés ?** 30 jours. Les fichiers de plus de
-  30 jours sont supprimés automatiquement au démarrage du serveur.
-- **Ce qu'on y trouve :** les connexions réussies et échouées, la double
-  authentification, les verrouillages et déverrouillages de compte, les
-  changements et réinitialisations de mot de passe, la création et la
-  modification des comptes, l'avancement des dossiers, les exceptions,
-  les reprises et les clôtures, et les erreurs du serveur.
-- **Ce qu'on n'y trouve jamais :** aucun mot de passe, aucun code de double
-  authentification, aucun jeton (de session, d'activation ou de
-  réinitialisation), et aucune donnée patient (nom, téléphone, adresse).
-  Seul le code interne du dossier (par exemple `LAB-2026-0142`) y apparaît.
-- **Ce journal ne remplace rien :** l'historique complet des dossiers
-  (qui a changé le statut, et quand) et le journal des connexions
-  consultable par l'Administrateur (table `auth_logs` dans la base)
-  restent en place, comme avant.
+Chaque étape n'est validée que par le rôle de cette étape.
 
-## Technique
+### Qui agit, et quand (règles de cohérence, 27 novembre 2026)
 
-- Un seul service Node.js (Express) qui sert le frontend et l'API.
-- Base de données **SQLite** (via `sql.js`, SQLite compilé en WebAssembly —
-  aucune compilation native, fonctionne sur Node 20 comme sur Node 24).
-- Aucune étape de build pour le frontend (HTML, CSS et JavaScript simples).
-- **Une seule instance à la fois.** La base SQLite est un fichier écrit par
-  un seul processus : il ne faut jamais lancer deux serveurs sur la même base
-  (par exemple deux instances Render), sinon des écritures sont perdues.
+Une seule règle, dans `server.js` (`permissionsFor`, `actionRoles`), sert à
+la fois aux boutons, aux refus du serveur et à la ligne « À faire par » des
+cartes : un bouton visible marche toujours, une action refusée n'a jamais
+de bouton.
 
-## Lancer en local
+- **Dossier normal** : le rôle de l'étape valide son étape ou signale une
+  exception.
+- **Résultat en retard** : seulement aux étapes 4 (analyse) et 5
+  (validation). Le rôle de l'étape valide son étape (« Valider l'étape (en
+  retard) »), ce qui débloque le dossier. Pas de « Reprendre » ni de
+  « Clôturer » sur un retard. Après la validation (compilation, rapport,
+  remise), le dossier n'est plus jamais bloqué pour retard.
+- **Examen non fait → nouveau RDV** (règle de Labcare, 27 novembre 2026) :
+  « Patient absent à domicile », « Patient absent à Labcare », « Prélèvement
+  impossible » (étape 3) et « Échantillon à refaire / non conforme »
+  (étapes 4-5). L'équipe signale l'exception (elle rentre à la base, ou le
+  patient repart de chez Labcare). Seule la Secrétaire peut alors
+  « Reprogrammer le RDV » : nouvelle date obligatoire (pas dans le passé),
+  lieu modifiable pour un particulier, note facultative. Le dossier repart à
+  l'étape 2 « RDV confirmé », le délai de résultat repart de zéro, et
+  l'Équipe d'intervention est prévenue de la nouvelle date. Pas de
+  « Reprendre » sur place pour ces exceptions.
+- **Autres blocages** : « Reprendre » par le rôle de l'étape ou par les
+  rôles prévenus ; « Clôturer » (abandon) par le Secrétariat.
+- **Exceptions proposées selon l'étape** : RDV annulé (étapes 1 à 3) ;
+  Patient absent à domicile / à Labcare, Prélèvement impossible (étape 3,
+  selon le lieu et le type) ; Échantillon à refaire / non conforme
+  (étapes 4 et 5, avec prélèvement). Aucune exception après la validation. Tous les
+intervenants voient tous les dossiers, groupés par étape ; seules les
+actions sont limitées par rôle.
+
+## Délais de résultats
+
+Particulier : 48 h (3 jours si la case « Examen long » est cochée).
+Entreprise : 48 h (1 ou 2 personnes), 1 semaine (3 à 49 personnes),
+2 semaines (50 personnes et plus). Le délai compte à partir de la
+validation de l'étape 3. Après le délai, notification de retard
+automatique au Médecin Biologiste et au Médecin résident (dans l'app
+seulement), et le dossier passe en « Bloqué — Résultat en retard ».
+
+## Démarrage
 
 ```bash
+node --version   # Node.js 22 ou plus requis
 npm install
-npm start
+npm start        # port 3200 par défaut (variable PORT)
 ```
 
-Puis ouvrir http://localhost:3000 — la base de données se crée dans `data/labcare.db`
-avec les comptes et dossiers de test.
+Variables d'environnement :
 
-## Secrets et variables d'environnement
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PORT` | `3200` | Port d'écoute |
+| `NODE_ENV` | `development` | `production` active HTTPS forcé et cache le bouton des comptes de test |
+| `DATA_DIR` | `data/` | Dossier de la base SQLite |
+| `JWT_SECRET` | (aléatoire à chaque démarrage) | **À définir en production** — secret de signature des sessions |
+| `BACKUP_DIR` | `backups/` | Dossier des sauvegardes |
 
-Certains réglages du serveur sont des **secrets** : ils ne doivent jamais être
-écrits dans le code ni envoyés sur GitHub. Ils se règlent avec des
-**variables d'environnement** (des réglages que le serveur lit au démarrage).
+Premier démarrage en production : aucun compte n'existe. Créez le premier
+Administrateur avec `POST /api/setup` (nom d'utilisateur, nom complet,
+e-mail, mot de passe) — utilisable une seule fois, tant qu'aucun compte
+n'existe. Ensuite, c'est l'Admin qui crée les autres comptes (écran
+« Ajout d'un compte »).
 
-**En local (sur votre ordinateur) :**
+En développement, 8 comptes de test et 16 dossiers fictifs sont créés
+automatiquement — voir `TEST-ACCOUNTS.md` (données fictives, à ne jamais
+partager hors de l'équipe). Un compte de test qui manque dans une base
+existante (par exemple le Technicien, ajouté le 25 novembre 2026) est
+ajouté au démarrage suivant, sans toucher aux autres comptes ni aux
+dossiers.
 
-1. Copiez le fichier d'exemple : `cp .env.example .env`
-   (ou copiez-collez le fichier dans l'explorateur et renommez la copie `.env`).
-2. Ouvrez le fichier `.env` et remplacez les valeurs d'exemple par les vraies.
-3. Le fichier `.env` reste sur votre ordinateur : il est dans `.gitignore`,
-   donc il n'est jamais envoyé sur GitHub. **Ne l'envoyez jamais par e-mail
-   ni par message, et ne le partagez pas.**
+## Écrans
 
-**La variable la plus importante : `JWT_SECRET`.** C'est le secret qui signe
-les jetons de connexion. En production, il doit être **long (au moins
-32 caractères) et aléatoire** — par exemple une suite de lettres et de chiffres
-tirée au hasard, impossible à deviner. Sans `JWT_SECRET`, ou avec un secret
-de moins de 32 caractères, le serveur refuse de démarrer en production.
-En développement seulement, un secret temporaire est généré automatiquement
-si la variable est absente.
+1. Connexion (avec « Mot de passe oublié », activation, premier changement
+   de mot de passe) · 2. Écran principal (bloqués en premier, puis groupés
+   par étape, recherche, 10 par page) · 3. Fiche dossier · 4. Changement de
+   statut et exceptions · 5. Utilisateurs (Admin : modifier, désactiver,
+   renvoyer une invitation, réinitialiser, déverrouiller, journal des
+   connexions) · 6. Ajout d'un compte (Admin) · 7. Tableau de bord (Admin et
+   Médecin résident). En plus : « Mon profil » (clic sur « Bonjour, … » en
+   haut à droite) pour changer son mot de passe.
 
-**Sur Render (au déploiement) :** les variables ne se mettent pas dans un
-fichier `.env`, mais dans le tableau de bord Render (onglet Environment du
-service). Il faudra y déclarer `JWT_SECRET` avec une valeur longue et
-aléatoire, et `NODE_ENV=production`. Le fichier `render.yaml` demande
-`JWT_SECRET` avec `sync: false` : Render ne le remplit pas tout seul, il
-faut le saisir à la main dans le tableau de bord.
+## Sécurité
 
-**Les comptes de test ne sont pas des secrets de production.** Les 7 comptes
-de test (voir la liste plus bas, sans les mots de passe) sont des **données
-fictives** : ils sont créés uniquement en développement (`NODE_ENV` différent
-de `production`). En production, la base démarre vide et aucun compte de test
-n'est jamais créé. Les mots de passe de test ne figurent nulle part dans ce
-document : ils sont dans le code de développement uniquement, et la page de
-connexion ne les affiche qu'en développement. Sur le serveur des vrais
-dossiers, chaque membre de l'équipe aura son propre compte, créé par
-invitation, avec son propre mot de passe qu'il choisit lui-même.
+- Mot de passe : 10 à 72 caractères, lettres et chiffres, hashé (bcrypt).
+- Verrouillage après 5 échecs de connexion (15 minutes), déverrouillage par l'Admin.
+- Pas de double authentification (décision d'Hervé, 21 novembre 2026) : la connexion se fait seulement avec l'adresse e-mail et le mot de passe.
+- Protection CSRF (double envoi de jeton), HTTPS imposé en production,
+  limitation de débit (20 connexions ratées / 15 min par adresse IP ; les
+  connexions réussies ne comptent pas), en-têtes de sécurité (Helmet),
+  sessions JWT en cookie httpOnly (30 min glissantes ; 7 jours seulement
+  sur téléphone, si l'utilisateur coche « Mon téléphone est protégé par un
+  code de verrouillage »).
+- L'écran de connexion répond toujours « E-mail ou mot de passe
+  incorrect », même pour un compte verrouillé ou désactivé : on ne révèle
+  jamais si un compte existe. Le verrouillage reste visible par l'Admin.
+- Base SQLite en un seul fichier (`data/labcare.db`, permissions 0600),
+  sauvegardes en 0600 (`scripts/backup.js`).
+- Historique complet et immuable de chaque dossier (qui, quand, quoi).
+  Journal des connexions consultable par l'Admin.
+- Changement de mot de passe obligatoire à la première connexion quand
+  la case est cochée à la création du compte.
 
-### Premier compte en production
-
-En production, la base démarre vide : aucun compte de test n'est créé. Pour
-créer le premier Administrateur, appelez une seule fois `POST /api/setup`
-avec le nom, l'e-mail, le téléphone et le mot de passe du premier Admin.
-La route ne fonctionne que tant qu'aucun compte n'existe : après la création
-du premier compte, elle répond 404. Ensuite, cet Admin crée les autres
-comptes par invitation depuis l'écran « Utilisateurs ».
-
-## Sauvegardes
-
-La base de données est le fichier `data/labcare.db`. Elle contient tous les
-comptes et tous les dossiers. Si ce fichier est perdu, tout est perdu.
-Faites une sauvegarde régulièrement, surtout avant une mise à jour ou un
-déploiement.
-
-### Faire une sauvegarde
-
-Dans le dossier du projet, lancez :
+## Sauvegarde
 
 ```bash
-npm run backup
+node scripts/backup.js
 ```
 
-(ou directement : `node scripts/backup.js`)
+## Structure
 
-Le script copie `data/labcare.db` dans le dossier `backups/`, avec un nom
-horodaté, par exemple `backups/labcare-2026-11-13_12-53-18.db`.
-Il vérifie ensuite que la copie n'est pas vide et qu'elle s'ouvre bien
-(nombre de dossiers et de comptes affichés), puis il affiche un message
-de succès avec le chemin et la taille du fichier. En cas de problème
-(base introuvable, copie impossible ou illisible), il affiche la raison
-et ne laisse pas de copie incomplète.
+```
+labcare-v2/
+  server.js            Serveur Express (routes API + pages)
+  db.js                Base SQLite (sql.js) : schéma + données de test
+  lib/
+    config.js          Configuration (ports, délais, secrets)
+    jwt.js             Sessions JWT (signature HS256)
+    logger.js          Journal JSON (logs/app.log)
+  public/
+    index.html         Les 7 écrans (une seule page)
+    styles.css         Design labcare.ci (bleu marine, bleu vif, vert sauge)
+    app.js             Logique du navigateur
+  scripts/
+    backup.js          Sauvegarde de la base
+  data/                Base de données (créée au premier démarrage)
+  logs/                Journaux
+  backups/             Sauvegardes
+```
 
-Les sauvegardes de plus de **7 jours sont supprimées automatiquement**
-à chaque lancement du script. Le script ne modifie jamais `data/labcare.db`
-et ne démarre pas le serveur.
+## Règles
 
-### Restaurer une sauvegarde
-
-1. **Arrêtez le serveur** s'il tourne (Ctrl+C dans le terminal).
-2. **Copiez la sauvegarde choisie** vers `data/labcare.db`, par exemple :
-   ```bash
-   cp backups/labcare-2026-11-13_12-53-18.db data/labcare.db
-   ```
-   Choisissez la sauvegarde par sa date dans le nom du fichier.
-   Gardez une copie de l'ancien `data/labcare.db` si vous voulez pouvoir
-   revenir en arrière.
-3. **Redémarrez le serveur** : `npm start`.
-4. **Vérifiez** : connectez-vous avec le compte Secrétariat et contrôlez
-   que les dossiers sont bien là (en test : 11 dossiers, dont 2 bloqués,
-   et 7 comptes).
-
-### ⚠️ Attention — Render gratuit : le disque est éphémère
-
-Sur le plan gratuit de Render, le dossier `backups/` est sur le disque du
-service, comme la base elle-même : **il disparaît si le service est
-redéployé ou redémarré**. Une sauvegarde qui reste seulement sur le serveur
-ne protège donc de rien.
-
-**Après chaque sauvegarde, copiez le fichier hors du serveur**
-(par exemple, téléchargez-le sur votre ordinateur et gardez-le dans le
-dossier du projet Labcare). Sans cette copie hors serveur, la sauvegarde
-est perdue en même temps que la base.
-
-## Déployer gratuitement sur Render
-
-Hervé a déjà un compte Render gratuit et un compte GitHub. Étapes :
-
-1. **Mettre ce code dans un dépôt GitHub** : nouveau dépôt public ou privé nommé
-   **`labcare-v1`** sur le compte GitHub de Hervé (**bonididier1988-collab**),
-   soit `github.com/bonididier1988-collab/labcare-v1`.
-   Ne pas mettre le dossier `node_modules/` ni `data/` (ils sont dans `.gitignore`).
-2. **Sur Render** : New → Web Service → choisir le dépôt GitHub.
-   Render détecte Node.js. Le fichier `render.yaml` choisit déjà le plan **Free** :
-   `buildCommand: npm install`, `startCommand: npm start`.
-   Déclarez `JWT_SECRET` dans le tableau de bord Render (onglet Environment) :
-   `render.yaml` le demande avec `sync: false`, il faut donc le saisir à la
-   main, avec au moins 32 caractères aléatoires.
-3. Cliquer sur **Create Web Service**. La première mise en ligne prend quelques minutes.
-4. L'adresse gratuite sera du type `https://labcare-v1.onrender.com`
-   (un sous-domaine gratuit de Render, pas un domaine .com — voir ci-dessous).
-
-## Limites du plan gratuit de Render — à connaître
-
-- **Le service s'endort après 15 minutes sans visite.** La première ouverture
-  prend alors environ 1 minute (le service se réveille). C'est normal sur le plan gratuit.
-- **La base de données SQLite vit sur le disque du service.** Sur le plan gratuit,
-  ce disque est éphémère : la base peut être réinitialisée au redéploiement ou au
-  redémarrage. Les dossiers créés pendant le test peuvent donc disparaître.
-  Le fichier `render.yaml` déclare un disque persistant et `DATA_DIR`, mais les
-  disques persistants ne sont pas disponibles sur le plan gratuit : il faut une
-  instance payante (Starter) pour qu'ils soient pris en compte.
-  **Cette version sert à voir et à tester comment l'application fonctionne.
-  Elle n'est pas faite pour les vrais dossiers.** Pour les vrais dossiers, il faudra
-  une base de données persistante (ou le VPS Hostinger prévu dans le PRD).
-- **Adresse gratuite = sous-domaine Render** (`*.onrender.com`). Un vrai domaine
-  (.com, .ci) n'est pas gratuit : il faut l'acheter à part. Depuis Freenom (fermé
-  en 2023-2024), il n'existe plus de vrai domaine gratuit.
-- **HTTPS** (le cadenas) est inclus gratuitement par Render.
-
-## Comptes de test (données fictives — développement uniquement)
-
-| Personne (fictive) | E-mail | Rôle(s) |
-|---|---|---|
-| Secrétariat Labcare | secretariat@labcare-test.ci | Secrétariat / Accueil |
-| Awa Diallo | preleveuse@labcare-test.ci | Préleveur |
-| Jean Dupont | transport@labcare-test.ci | Préleveur + Transport |
-| Marie Koné | labo@labcare-test.ci | Laboratoire |
-| Dr Aya Kouassi | medecin@labcare-test.ci | Médecin (2FA) |
-| Hervé Admin | admin@labcare-test.ci | Administrateur (2FA) |
-| Paul N'Guessan | preleveur2@labcare-test.ci | Préleveur |
-
-Les mots de passe de test ne sont pas écrits dans ce document : ils sont dans
-le code de développement uniquement. En développement, ces comptes sont aussi
-affichés sur l'écran de connexion (bouton « Remplir »), avec leurs mots de
-passe — la page de connexion les demande au serveur, qui ne les expose
-jamais en production.
-Pour les comptes Admin et Médecin, le code de double authentification s'affiche
-dans l'application (simulation d'envoi) en développement uniquement.
-
-**11 dossiers fictifs** sont déjà créés, dont **2 bloqués** :
-LAB-2026-0138 (patient absent à domicile) et LAB-2026-0145 (échantillon à refaire).
-
-## Test rapide (5 minutes)
-
-1. Se connecter avec le compte Secrétariat.
-2. Voir les dossiers groupés par étape, avec les 2 bloqués en premier.
-3. Ouvrir un dossier et revenir à la liste.
-4. Faire avancer un dossier à l'étape 1 (RDV pris → RDV confirmé).
-5. Se connecter avec le compte Médecin et constater qu'il ne peut pas valider
-   l'étape du Secrétariat.
-6. Se connecter avec le compte Admin et ouvrir l'écran « Utilisateurs ».
-
-## Points encore ouverts (PRD §13)
-
-Ces points ne sont pas décidés dans le PRD. Ils sont appliqués ici comme proposé
-dans le PRD quand une proposition existe, et restent à valider par Hervé :
-
-- Canal d'invitation et de réinitialisation : e-mail seul, ou aussi SMS / WhatsApp ?
-- Double authentification : par application ou par SMS ?
-- Qui est l'Administrateur ? Un seul Administrateur (décidé par Hervé le 14 novembre 2026 ; le serveur refuse d'en créer un deuxième).
-- Sessions sur mobile : téléphone personnel ou professionnel ?
-- Cumul de rôles en pratique.
-- Suites des exceptions (§8.1) : appliquées comme proposé, à valider.
-- Les 8 groupes restent-ils affichés même vides ? (Ici : oui, comme dans les maquettes.)
-- Faut-il une confirmation avant de notifier l'intervenant suivant ?
-  (Ici : le passage est immédiat, avec notification.)
-
-## Hors périmètre V1
-
-Aucun accès patient, aucune réservation en ligne, aucun paiement, aucun affichage
-de résultat médical, aucune gestion des campagnes de prévention, aucune connexion
-Google ou Microsoft.
+- Aucun prix nulle part, aucun contenu ni prix de formule, aucune liste
+  d'examens affichée, aucun résultat médical dans l'application.
+- Application interne uniquement : aucun accès patient.

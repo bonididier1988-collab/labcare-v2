@@ -3,19 +3,559 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Labcare — Suivi des dossiers (V1)</title>
+<title>Labcare — Suivi des dossiers</title>
+<link rel="icon" type="image/png" href="/logo-labcare-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header class="top">
-  <div>
-    <h1>Labcare — Suivi des dossiers</h1>
-    <span class="sub">Outil interne uniquement · Aucun dossier visible avant la connexion · Aucun contenu médical affiché</span>
+<div class="shell" id="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#/board">
+      <span class="brand-logo"><img src="/logo-labcare-mark.png" alt="Labcare"></span>
+      <span class="brand-text"><span class="brand-name">Labcare</span><span class="brand-sub">Suivi des interventions</span></span>
+    </a>
+    <nav class="sidenav" id="sidenav" aria-label="Navigation principale">
+      <a href="#/board" data-nav="board"><svg class="nav-ic" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Écran principal</a>
+      <a href="#/dashboard" data-nav="dashboard" id="sb-dashboard" hidden><svg class="nav-ic" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-6"/><path d="M11 20V6"/><path d="M17 20v-9"/><path d="M3 20h18"/></svg>Tableau de bord</a>
+      <a href="#/new" data-nav="new" id="sb-new"><svg class="nav-ic" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Nouveau dossier</a>
+      <a href="#/users" data-nav="users" id="sb-users" hidden><svg class="nav-ic" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 15.4c2.4.4 4.2 1.9 4.8 4.1"/></svg>Utilisateurs</a>
+      <a href="#/profile" data-nav="profile"><svg class="nav-ic" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Profil</a>
+    </nav>
+    <div class="sb-user">
+      <span class="avatar" id="sb-avatar">–</span>
+      <div class="sb-user-text"><div class="sb-uname" id="sb-uname"></div><div class="sb-urole" id="sb-urole"></div></div>
+    </div>
+  </aside>
+  <div class="shell-main">
+    <div class="shell-topbar" id="shell-topbar">
+      <span class="shell-crumb" id="shell-crumb"></span>
+      <div class="top-actions">
+    <button class="icon-btn" id="notif-btn" type="button" title="Notifications" aria-label="Notifications">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span class="notif-count" id="notif-count" hidden>0</span>
+    </button>
+    <div class="notif-panel" id="notif-panel" hidden></div>
+    <a class="user-chip" id="user-chip" href="#/profile" title="Mon profil — changer mon mot de passe"></a>
+    <button class="btn btn-topbar btn-sm" id="logout-btn" type="button">Déconnexion</button>
+      </div>
+    </div>
+
+<main id="app">
+  <!-- Écran 1 : Connexion -->
+  <section class="view" id="view-login">
+    <div class="login-card card">
+      <div class="login-logo"><img src="/logo-labcare.png" alt="Labcare — Côte d'Ivoire"></div>
+      <p class="muted">Suivi des dossiers — connexion interne</p>
+      <form id="login-form" novalidate>
+        <label class="field">
+          <span>Adresse e-mail <b class="req" aria-hidden="true">*</b></span>
+          <input type="email" id="login-email" autocomplete="username" required placeholder="vous@labcare.ci">
+        </label>
+        <div class="field">
+          <label for="login-password"><span>Mot de passe <b class="req" aria-hidden="true">*</b></span></label>
+          <div class="password-wrap">
+            <input type="password" id="login-password" autocomplete="current-password" required maxlength="72" placeholder="10 à 72 caractères">
+            <button type="button" class="pw-toggle" data-pw-toggle="login-password" aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
+          </div>
+        </div>
+        <label class="field checkbox-field" id="login-mobile-field" hidden>
+          <input type="checkbox" id="login-mobile"> <span>Mon téléphone est protégé par un code de verrouillage : rester connecté 7 jours</span>
+        </label>
+        <p class="error" id="login-error" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit" id="login-submit"><span class="btn-label">Se connecter</span></button>
+      </form>
+      <p class="muted small"><a href="#/forgot">Mot de passe oublié ?</a></p>
+      <div class="test-accounts" id="test-accounts" hidden>
+        <p class="muted small">Comptes de test (données fictives) :</p>
+        <div id="test-accounts-list" class="test-accounts-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Premier changement de mot de passe -->
+  <section class="view" id="view-first-change" hidden>
+    <div class="login-card card">
+      <div class="login-logo login-logo-sm"><img src="/logo-labcare.png" alt="Labcare — Côte d'Ivoire"></div>
+      <h1>Premier changement de mot de passe</h1>
+      <p class="muted">Votre compte exige un nouveau mot de passe avant le premier accès.</p>
+      <form id="form-first-change" novalidate>
+        <label class="field">
+          <span>Mot de passe actuel (donné par l'Admin)</span>
+          <input type="password" id="fc-current" autocomplete="current-password" required>
+        </label>
+        <label class="field">
+          <span>Nouveau mot de passe (10 caractères minimum, lettres et chiffres)</span>
+          <input type="password" id="fc-new" autocomplete="new-password" required>
+        </label>
+        <p class="error" id="error-first-change" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Changer mon mot de passe</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Mot de passe oublié / réinitialisation / activation -->
+  <section class="view" id="view-forgot" hidden>
+    <div class="login-card card">
+      <div class="login-logo login-logo-sm"><img src="/logo-labcare.png" alt="Labcare — Côte d'Ivoire"></div>
+      <h1>Mot de passe oublié</h1>
+      <p class="muted">Si cet e-mail existe, un lien de réinitialisation sera envoyé (valable 1 heure, usage unique).</p>
+      <form id="form-forgot" novalidate>
+        <label class="field">
+          <span>Adresse e-mail</span>
+          <input type="email" id="forgot-email" autocomplete="username" required>
+        </label>
+        <p class="error" id="error-forgot" hidden></p>
+        <p class="ok" id="ok-forgot" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Envoyer le lien</button>
+      </form>
+      <p class="muted small"><a href="#/login">Retour à la connexion</a></p>
+    </div>
+  </section>
+
+  <section class="view" id="view-reset" hidden>
+    <div class="login-card card">
+      <div class="login-logo login-logo-sm"><img src="/logo-labcare.png" alt="Labcare — Côte d'Ivoire"></div>
+      <h1>Nouveau mot de passe</h1>
+      <form id="form-reset" novalidate>
+        <label class="field">
+          <span>Nouveau mot de passe (10 caractères minimum, lettres et chiffres)</span>
+          <input type="password" id="reset-new" autocomplete="new-password" required>
+        </label>
+        <p class="error" id="error-reset" hidden></p>
+        <p class="ok" id="ok-reset" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Changer mon mot de passe</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="view" id="view-activate" hidden>
+    <div class="login-card card">
+      <div class="login-logo login-logo-sm"><img src="/logo-labcare.png" alt="Labcare — Côte d'Ivoire"></div>
+      <h1>Activer mon compte</h1>
+      <p class="muted">Choisissez votre mot de passe (10 caractères minimum, lettres et chiffres). Le lien est valable 48 heures.</p>
+      <form id="form-activate" novalidate>
+        <label class="field">
+          <span>Mot de passe</span>
+          <input type="password" id="activate-new" autocomplete="new-password" required>
+        </label>
+        <p class="error" id="error-activate" hidden></p>
+        <p class="ok" id="ok-activate" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Activer mon compte</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Écran 2 : Écran principal -->
+  <section class="view" id="view-board" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Dossiers</h1>
+        <p class="muted" id="board-summary"></p>
+      </div>
+      <a class="btn btn-new" href="#/new" id="board-new-btn">+ Nouveau dossier</a>
+    </div>
+    <div id="board-kpis" aria-live="polite"></div>
+    <div class="viewtabs" role="tablist" aria-label="Affichage des dossiers">
+      <button type="button" id="view-tab-table" class="on" role="tab" aria-selected="true">Table</button>
+      <button type="button" id="view-tab-board" role="tab" aria-selected="false">Board</button>
+    </div>
+    <div class="board-filters card">
+      <label class="field field-inline">
+        <span>Recherche</span>
+        <input type="search" id="board-search" placeholder="Code, nom, entreprise, campagne, téléphone…">
+      </label>
+      <div class="board-type-pills" id="board-type-pills" role="group" aria-label="Filtrer par type de client">
+        <button type="button" class="filter-pill active" data-board-type="">Tous</button>
+        <button type="button" class="filter-pill" data-board-type="particulier">Particuliers</button>
+        <button type="button" class="filter-pill" data-board-type="entreprise">Entreprises</button>
+        <button type="button" class="filter-pill" data-board-type="campagne">Campagnes</button>
+      </div>
+      <button class="btn btn-secondary" id="board-search-btn" type="button">Rechercher</button>
+    </div>
+    <div id="board-groups" aria-live="polite"></div>
+    <div class="pagination" id="board-pagination"></div>
+  </section>
+
+  <!-- Écran Tableau de bord (Administrateur et Médecin résident) -->
+  <section class="view" id="view-dashboard" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Tableau de bord</h1>
+        <p class="muted" id="dashboard-subtitle">Le récapitulatif de toutes les interventions : particuliers, entreprises et campagnes.</p>
+      </div>
+      <a class="btn btn-ghost" href="#/board">Voir les dossiers</a>
+    </div>
+    <p class="error" id="error-dashboard" hidden></p>
+    <div id="dashboard-content"></div>
+  </section>
+
+  <!-- Écran 3 : Fiche dossier -->
+  <section class="view" id="view-dossier" hidden>
+    <div id="dossier-detail"></div>
+  </section>
+
+  <!-- Création / modification de dossier -->
+  <section class="view" id="view-dossier-form" hidden>
+    <div class="page-head">
+      <div>
+        <h1 id="dossier-form-title">Nouveau dossier</h1>
+        <p class="muted">Les champs suivent le type de client. Aucune information médicale n'est saisie ici.</p>
+      </div>
+    </div>
+    <form id="form-dossier" class="card form-card" novalidate>
+      <div class="form-grid">
+        <label class="field">
+          <span>Type de client <b class="req" aria-hidden="true">*</b></span>
+          <select id="df-type_client" required>
+            <option value="particulier">Particulier</option>
+            <option value="entreprise">Entreprise</option>
+            <option value="campagne">Campagne</option>
+          </select>
+        </label>
+        <label class="field" id="df-date_rdv-field">
+          <span>Date du RDV <b class="req" aria-hidden="true">*</b></span>
+          <input type="date" id="df-date_rdv" required>
+        </label>
+        <label class="field" id="df-nombre_participants-field">
+          <span>Nombre de participants <b class="req" aria-hidden="true">*</b></span>
+          <input type="number" id="df-nombre_participants" min="1" step="1" required value="1">
+        </label>
+      </div>
+
+      <fieldset class="form-section" id="fs-particulier">
+        <legend>Particulier</legend>
+        <div class="form-grid">
+          <label class="field"><span>Nom du client <b class="req" aria-hidden="true">*</b></span><input type="text" id="df-nom" required></label>
+          <label class="field"><span>Téléphone <b class="req" aria-hidden="true">*</b></span><input type="tel" id="df-telephone" required></label>
+          <label class="field"><span>Adresse du domicile <b class="req" aria-hidden="true">*</b></span><input type="text" id="df-adresse_domicile" required></label>
+          <label class="field">
+            <span>Lieu d'intervention <b class="req" aria-hidden="true">*</b></span>
+            <select id="df-lieu" required>
+              <option value="À domicile">À domicile</option>
+              <option value="Chez Labcare">Chez Labcare</option>
+            </select>
+          </label>
+          <label class="checkbox-field"><input type="checkbox" id="df-famille"> <span>Dossier pour toute la famille</span></label>
+          <label class="field">
+            <span>Type de dossier <b class="req" aria-hidden="true">*</b></span>
+            <select id="df-type_dossier" required>
+              <option value="Avec prélèvement">Avec prélèvement</option>
+              <option value="Sans prélèvement">Sans prélèvement</option>
+              <option value="Les deux">Les deux</option>
+            </select>
+          </label>
+          <label class="checkbox-field"><input type="checkbox" id="df-examen_long"> <span>Examen long (le résultat prend quelques jours)</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section" id="fs-entreprise" hidden>
+        <legend>Entreprise</legend>
+        <div class="form-grid">
+          <label class="field"><span>Nom de l'entreprise <b class="req" aria-hidden="true">*</b></span><input type="text" id="df-nom_entreprise" required></label>
+          <label class="field"><span>Nom du point focal <b class="req" aria-hidden="true">*</b></span><input type="text" id="df-point_focal_nom" required></label>
+          <label class="field"><span>Contact du point focal <b class="req" aria-hidden="true">*</b></span><input type="text" id="df-point_focal_contact" required></label>
+          <label class="field"><span>Fonction du point focal</span><input type="text" id="df-fonction_point_focal" placeholder="Ex. : Directeur des Ressources Humaines"></label>
+          <label class="field"><span>Effectif prévu <b class="req" aria-hidden="true">*</b></span><input type="number" id="df-effectif_prevu" min="0" step="1" required></label>
+          <label class="field">
+            <span>Type de dossier <b class="req" aria-hidden="true">*</b></span>
+            <select id="df-type_dossier_ent" required>
+              <option value="Avec prélèvement">Avec prélèvement</option>
+              <option value="Sans prélèvement">Sans prélèvement</option>
+              <option value="Les deux">Les deux</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section" id="fs-campagne" hidden>
+        <legend>Campagne</legend>
+        <div class="form-grid">
+          <label class="field"><span>Nom de la campagne <b class="req" aria-hidden="true">*</b></span><input type="text" id="df-nom_campagne" required></label>
+          <label class="field"><span>Dates de la campagne <b class="req" aria-hidden="true">*</b></span><input type="text" id="df-dates_campagne" placeholder="Ex. : 12 au 14 mars 2027" required></label>
+          <label class="field"><span>Lieu de la campagne <b class="req" aria-hidden="true">*</b></span><input type="text" id="df-lieu_campagne" required></label>
+          <label class="field"><span>Nom de l'organisation</span><input type="text" id="df-nom_organisation"></label>
+          <label class="field">
+            <span>Type d'organisation</span>
+            <select id="df-type_organisation">
+              <option value="">—</option>
+              <option value="ONG">ONG</option>
+              <option value="ASSOCIATION">ASSOCIATION</option>
+              <option value="EGLISE">EGLISE</option>
+              <option value="COMMUNAUTE">COMMUNAUTE</option>
+              <option value="MOSQUÉE">MOSQUÉE</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <p class="error" id="error-dossier-form" hidden></p>
+      <p class="ok" id="ok-dossier-form" hidden></p>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" id="btn-dossier-submit">Créer le dossier</button>
+        <a class="btn btn-ghost" href="#/board">Annuler</a>
+      </div>
+    </form>
+  </section>
+
+  <!-- Écran 5 : Utilisateurs (Admin) -->
+  <section class="view" id="view-users" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Utilisateurs</h1>
+        <p class="muted">Comptes de l'équipe. Un seul Administrateur.</p>
+      </div>
+      <a class="btn btn-primary" href="#/users/new">+ Ajouter un compte</a>
+    </div>
+    <p class="ok" id="ok-users" role="status" hidden></p>
+    <div class="card table-card">
+      <div class="table-scroll">
+        <table class="table" id="users-table">
+          <thead><tr><th>Nom complet</th><th>Fonction / poste</th><th>Rôles dans l'application</th><th>Identifiants</th><th>Statut</th><th>Dernière connexion</th><th>Actions</th></tr></thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card table-card" id="auth-logs">
+      <h2>Journal des connexions</h2>
+      <p class="muted small">Connexions, échecs, déverrouillages et changements de mot de passe (100 dernières lignes).</p>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Quand</th><th>E-mail</th><th>Événement</th><th>Adresse IP</th></tr></thead>
+          <tbody id="auth-logs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Profil : changement de mot de passe (PRD §8.4) -->
+  <section class="view" id="view-profile" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Mon profil</h1>
+        <p class="muted" id="profile-summary"></p>
+      </div>
+      <a class="btn btn-ghost" href="#/board">← Retour aux dossiers</a>
+    </div>
+    <form id="form-profile" class="card form-card narrow-card" novalidate>
+      <h2>Changer mon mot de passe</h2>
+      <p class="muted small">Après le changement, vous serez déconnecté partout et devrez vous reconnecter.</p>
+      <div class="field">
+        <label for="pf-current"><span>Mot de passe actuel <b class="req" aria-hidden="true">*</b></span></label>
+        <div class="password-wrap">
+          <input type="password" id="pf-current" autocomplete="current-password" required maxlength="72">
+          <button type="button" class="pw-toggle" data-pw-toggle="pf-current" aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pf-new"><span>Nouveau mot de passe <b class="req" aria-hidden="true">*</b></span></label>
+        <div class="password-wrap">
+          <input type="password" id="pf-new" autocomplete="new-password" required maxlength="72" aria-describedby="pf-new-help">
+          <button type="button" class="pw-toggle" data-pw-toggle="pf-new" aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
+        </div>
+        <small class="help" id="pf-new-help">10 à 72 caractères, avec des lettres et des chiffres.</small>
+      </div>
+      <p class="error" id="error-profile" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Changer mon mot de passe</button>
+        <a class="btn btn-ghost" href="#/board">Annuler</a>
+      </div>
+    </form>
+  </section>
+
+  <!-- Erreur générique (sans détail technique) -->
+  <section class="view" id="view-error" hidden>
+    <div class="card error-page">
+      <h1>Une erreur est survenue</h1>
+      <p class="muted" id="error-page-message">La page n'a pas pu être chargée.</p>
+      <button class="btn btn-primary" type="button" id="error-retry">Réessayer</button>
+      <a class="btn btn-ghost" href="#/board">Retour aux dossiers</a>
+    </div>
+  </section>
+
+  <!-- Écran 6 : Ajout d'un compte (Admin) — maquette d'Hervé -->
+  <section class="view" id="view-user-new" hidden>
+    <div class="page-head">
+      <div>
+        <h1>Ajout d'un compte</h1>
+        <p class="muted">Seul l'Administrateur crée les comptes et assigne les rôles.</p>
+      </div>
+      <a class="icon-close" href="#/users" aria-label="Fermer et revenir aux utilisateurs">✕</a>
+    </div>
+    <div class="user-new-layout">
+      <form id="form-user-new" class="card form-card" novalidate>
+        <h2 class="form-part-title"><span class="part-num">1</span> Identité et poste</h2>
+        <p class="muted small part-intro">Qui est la personne et quel est son métier chez Labcare.</p>
+        <label class="field"><span>Nom complet <b class="req" aria-hidden="true">*</b></span><input type="text" id="un-full_name" required maxlength="200" placeholder="Ex. : Awa Coulibaly"></label>
+        <div class="field">
+          <label for="un-fonction"><span>Fonction / poste <b class="req" aria-hidden="true">*</b></span></label>
+          <input type="text" id="un-fonction" list="fonctions-list" required maxlength="200" placeholder="Ex. : Secrétaire médicale" aria-describedby="un-fonction-help">
+          <small class="help" id="un-fonction-help">Le métier réel de la personne. C'est une information : elle ne donne aucun droit dans l'application.</small>
+        </div>
+        <label class="field"><span>Nom d'utilisateur <b class="req" aria-hidden="true">*</b></span><input type="text" id="un-username" required maxlength="200" placeholder="Ex. : awa.coulibaly"></label>
+        <label class="field"><span>Adresse email <b class="req" aria-hidden="true">*</b></span><input type="email" id="un-email" required maxlength="254" placeholder="Ex. : awa@labcare.ci"></label>
+        <h2 class="form-part-title"><span class="part-num">2</span> Accès à l'application</h2>
+        <p class="muted small part-intro">Ce que la personne peut faire dans l'application, indépendamment de son poste.</p>
+        <div class="field">
+          <label for="un-password"><span>Mot de passe <b class="req" aria-hidden="true">*</b></span></label>
+          <div class="password-wrap">
+            <input type="password" id="un-password" required maxlength="72" autocomplete="new-password" aria-describedby="un-password-help">
+            <button type="button" class="pw-toggle" data-pw-toggle="un-password" aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
+          </div>
+          <small class="help" id="un-password-help">Minimum 10 caractères, lettres et chiffres.</small>
+        </div>
+        <fieldset class="field roles-choice" aria-describedby="un-roles-help">
+          <legend><span>Rôles dans l'application <b class="req" aria-hidden="true">*</b></span></legend>
+          <p class="help" id="un-roles-help">Un rôle décide quelles étapes des dossiers la personne peut valider. Il ne dépend pas du poste : un infirmier peut aussi avoir le rôle Secrétariat / Accueil s'il prend les rendez-vous. Cochez un ou plusieurs rôles.</p>
+          <div class="roles-list" id="un-roles-list" data-role-name="un-role"></div>
+        </fieldset>
+        <label class="field">
+          <span>Statut</span>
+          <select id="un-active"><option value="1">Compte actif</option><option value="0">Compte inactif</option></select>
+        </label>
+        <label class="checkbox-field"><input type="checkbox" id="un-must_change" checked> <span>L'utilisateur devra changer son mot de passe</span></label>
+        <p class="error" id="error-user-new" role="alert" hidden></p>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Créer utilisateur</button>
+          <a class="btn btn-ghost" href="#/users">Annuler</a>
+        </div>
+      </form>
+      <aside class="card preview-card">
+        <h2>Aperçu — Page d'accueil de l'utilisateur</h2>
+        <p class="muted small">C'est le nom qui s'affichera sur la page d'accueil du nouvel utilisateur quand il se connecte.</p>
+        <p class="preview-greeting" id="preview-greeting">Bonjour, …</p>
+        <dl class="preview-kv">
+          <div><dt>Fonction / poste</dt><dd id="preview-fonction">—</dd></div>
+          <div><dt>Rôles dans l'application</dt><dd id="preview-roles">Aucun rôle choisi</dd></div>
+          <div><dt>Ce qu'il pourra valider</dt><dd id="preview-steps">—</dd></div>
+        </dl>
+      </aside>
+      <datalist id="fonctions-list">
+        <option value="Secrétaire médicale"></option>
+        <option value="Agent d'accueil"></option>
+        <option value="Infirmier préleveur"></option>
+        <option value="Infirmière"></option>
+        <option value="Technicien de laboratoire"></option>
+        <option value="Technicien en imagerie"></option>
+        <option value="Médecin biologiste"></option>
+        <option value="Médecin généraliste"></option>
+        <option value="Médecin du travail"></option>
+        <option value="Chauffeur"></option>
+        <option value="Responsable administratif"></option>
+        <option value="Direction"></option>
+      </datalist>
+    </div>
+  </section>
+</main>
   </div>
-  <div class="who" id="who"></div>
-</header>
-<main id="app"><div class="sk sk-title" style="width:40%"></div><div class="sk sk-line" style="width:90%"></div><div class="sk sk-line" style="width:75%"></div><div class="sk-card"><div class="sk sk-title"></div><div class="sk sk-line" style="width:80%"></div><div class="sk sk-line" style="width:60%"></div></div><div class="sk-card"><div class="sk sk-title"></div><div class="sk sk-line" style="width:80%"></div><div class="sk sk-line" style="width:60%"></div></div></main>
-<footer>Labcare V1 — version de test avec des données fictives. Données de test uniquement, pas de vrais dossiers. <span id="foot"></span></footer>
+</div>
+
+<!-- Écran 4 : Changement de statut et exceptions (fenêtre) -->
+<div class="modal-overlay" id="status-modal" hidden>
+  <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="status-modal-title">
+    <h2 id="status-modal-title">Changer le statut</h2>
+    <p class="muted" id="status-modal-context"></p>
+    <form id="form-advance" novalidate>
+      <div class="next-step-box" id="advance-next"></div>
+      <label class="field"><span>Note (facultative, 1000 caractères maximum)</span><textarea id="advance-note" rows="2" maxlength="1000" placeholder="Précision sur l'avancement…"></textarea></label>
+      <p class="error" id="error-advance" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" id="btn-advance">Confirmer</button>
+        <button class="btn btn-ghost" type="button" data-modal-cancel>Annuler</button>
+      </div>
+    </form>
+    <form id="form-exception" novalidate>
+      <label class="field">
+        <span>Exception <b class="req" aria-hidden="true">*</b></span>
+        <select id="exception-type"></select>
+      </label>
+      <label class="field"><span>Motif <b class="req" aria-hidden="true">*</b></span><textarea id="exception-motif" rows="3" maxlength="1000" required placeholder="Expliquez ce qui s'est passé…" aria-describedby="error-exception"></textarea></label>
+      <p class="error" id="error-exception" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="btn btn-danger" type="submit">Bloquer le dossier</button>
+        <button class="btn btn-ghost" type="button" data-modal-cancel>Annuler</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modifier un compte (Admin) : nom, e-mail, rôles -->
+<div class="modal-overlay" id="user-edit-modal" hidden>
+  <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="user-edit-title">
+    <div class="modal-head">
+      <h2 id="user-edit-title">Modifier le compte</h2>
+      <button type="button" class="icon-close" data-modal-cancel aria-label="Fermer">✕</button>
+    </div>
+    <form id="form-user-edit" novalidate>
+      <label class="field"><span>Nom d'utilisateur <b class="req" aria-hidden="true">*</b></span><input type="text" id="ue-username" required maxlength="200"></label>
+      <label class="field"><span>Nom complet <b class="req" aria-hidden="true">*</b></span><input type="text" id="ue-full_name" required maxlength="200"></label>
+      <div class="field">
+        <label for="ue-fonction"><span>Fonction / poste <b class="req" aria-hidden="true">*</b></span></label>
+        <input type="text" id="ue-fonction" list="fonctions-list" required maxlength="200" aria-describedby="ue-fonction-help">
+        <small class="help" id="ue-fonction-help">Le métier réel. Information seulement : ne donne aucun droit.</small>
+      </div>
+      <label class="field"><span>Adresse email <b class="req" aria-hidden="true">*</b></span><input type="email" id="ue-email" required maxlength="254"></label>
+      <fieldset class="field roles-choice" id="ue-roles-field">
+        <legend><span>Rôles dans l'application <b class="req" aria-hidden="true">*</b></span></legend>
+        <p class="help">Les étapes que la personne peut valider, quel que soit son poste.</p>
+        <div class="roles-list" id="ue-roles-list" data-role-name="ue-role"></div>
+      </fieldset>
+      <p class="muted small" id="ue-admin-note" hidden>Le rôle Administrateur ne peut être ni retiré ni donné : il n'y a qu'un seul Administrateur.</p>
+      <p class="error" id="error-user-edit" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Enregistrer</button>
+        <button class="btn btn-ghost" type="button" data-modal-cancel>Annuler</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Reprogrammer le RDV (Secrétariat) : examen non fait ou à refaire -->
+<div class="modal-overlay" id="reprogram-modal" hidden>
+  <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="reprogram-title">
+    <div class="modal-head">
+      <h2 id="reprogram-title">Reprogrammer le rendez-vous</h2>
+      <button type="button" class="icon-close" data-modal-cancel aria-label="Fermer">✕</button>
+    </div>
+    <p class="muted" id="reprogram-context"></p>
+    <div class="next-step-box">
+      <span class="muted small">Après la reprogrammation</span>
+      <strong>Retour à l'étape 1. RDV pris</strong>
+      <span class="small">Le Secrétariat confirme le nouveau RDV, puis l'Équipe d'intervention refait l'examen. L'équipe est prévenue de la nouvelle date.</span>
+    </div>
+    <form id="form-reprogram" novalidate>
+      <label class="field"><span>Nouvelle date du RDV <b class="req" aria-hidden="true">*</b></span><input type="date" id="rp-date" required></label>
+      <label class="field" id="rp-lieu-field"><span>Lieu d'intervention</span>
+        <select id="rp-lieu"><option value="À domicile">À domicile</option><option value="Chez Labcare">Chez Labcare</option></select>
+      </label>
+      <label class="field"><span>Note (facultative)</span><textarea id="rp-note" rows="2" maxlength="1000" placeholder="Ex. : patient joint par téléphone, disponible le matin."></textarea></label>
+      <p class="error" id="error-reprogram" role="alert" hidden></p>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Reprogrammer et relancer le parcours</button>
+        <button class="btn btn-ghost" type="button" data-modal-cancel>Annuler</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Confirmation (remplace les fenêtres du navigateur) -->
+<div class="modal-overlay" id="ask-modal" hidden>
+  <div class="modal card" role="alertdialog" aria-modal="true" aria-labelledby="ask-title" aria-describedby="ask-message">
+    <h2 id="ask-title"></h2>
+    <p class="muted" id="ask-message"></p>
+    <form id="form-ask" novalidate>
+      <label class="field" id="ask-input-field" hidden><span id="ask-input-label"></span><textarea id="ask-input" rows="2" maxlength="1000"></textarea></label>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" id="ask-confirm"></button>
+        <button class="btn btn-ghost" type="button" data-modal-cancel>Annuler</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
 <script src="/app.js"></script>
 </body>
 </html>
